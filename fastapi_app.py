@@ -23,7 +23,7 @@ load_dotenv(BASE_DIR / ".env")
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 GEMINI_MODEL = os.environ.get(
     "GEMINI_MODEL",
-    "gemini-3.1-flash-lite-preview"
+    "gemini-3.8-flash"
 )
 
 client = None
