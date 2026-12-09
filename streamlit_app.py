@@ -2,102 +2,52 @@
 import streamlit as st
 import requests
 
-# ---------------- PAGE CONFIGURATION ----------------
+# =====================================================
+# PAGE CONFIGURATION
+# =====================================================
 
 st.set_page_config(
-    page_title="Indian House Price Predictor",
-    page_icon="🏠",
+    page_title="Indian Urban Real Estate Price Prediction",
+    page_icon="🏡",
     layout="wide"
 )
 
-# ---------------- VERCEL FASTAPI BACKEND ----------------
+API_URL = "http://127.0.0.1:8000"
 
-API_URL = "https://indian-urban-house-price-prediction-d9jcuz2i3-bhargavi-aeea.vercel.app/predict"
-
-
-# ---------------- CUSTOM CSS ----------------
+# =====================================================
+# CUSTOM CSS
+# =====================================================
 
 st.markdown("""
 <style>
-
 .main {
     background-color: #f5f7fb;
 }
-
 .block-container {
     padding-top: 2rem;
     padding-bottom: 2rem;
 }
-
 .hero {
     background: linear-gradient(120deg, #172554, #2563eb);
-    padding: 35px;
+    padding: 30px;
     border-radius: 18px;
     color: white;
     margin-bottom: 25px;
 }
-
 .hero h1 {
     color: white;
-    font-size: 35px;
-    margin-bottom: 8px;
+    font-size: 32px;
 }
-
 .hero p {
     color: #dbeafe;
     font-size: 16px;
 }
-
 .section-heading {
     color: #1e3a8a;
     font-size: 23px;
     font-weight: 700;
     padding: 12px 0;
 }
-
-div.stButton > button {
-    background: linear-gradient(90deg, #2563eb, #1d4ed8);
-    color: white;
-    border-radius: 10px;
-    height: 48px;
-    font-weight: bold;
-    border: none;
-    width: 100%;
-}
-
-div.stButton > button:hover {
-    background: #1e40af;
-    color: white;
-}
-
-div.stFormSubmitButton > button {
-    background: linear-gradient(90deg, #2563eb, #1d4ed8);
-    color: white;
-    border-radius: 10px;
-    height: 50px;
-    font-size: 17px;
-    font-weight: bold;
-    width: 100%;
-}
-
-div.stFormSubmitButton > button:hover {
-    background: #1e40af;
-    color: white;
-}
-
-div[data-testid="stMetric"] {
-    background: white;
-    padding: 20px;
-    border-radius: 12px;
-    border: 1px solid #dbeafe;
-}
-
-div[data-testid="stExpander"] {
-    background: white;
-    border-radius: 12px;
-    border: 1px solid #dbeafe;
-}
-
 .result-card {
     background: linear-gradient(120deg, #eff6ff, #dbeafe);
     padding: 25px;
@@ -105,70 +55,66 @@ div[data-testid="stExpander"] {
     text-align: center;
     border: 1px solid #bfdbfe;
 }
-
 .result-price {
     color: #1d4ed8;
     font-size: 32px;
     font-weight: bold;
 }
-
 .result-label {
     color: #475569;
     font-size: 15px;
 }
-
+.ai-card {
+    background: #f5f3ff;
+    padding: 20px;
+    border-radius: 14px;
+    border: 1px solid #ddd6fe;
+}
 .footer {
     text-align: center;
     color: #64748b;
     padding: 25px;
     font-size: 13px;
 }
-
 </style>
 """, unsafe_allow_html=True)
 
+# =====================================================
+# SIDEBAR
+# =====================================================
 
-# ---------------- SIDEBAR ----------------
-
-st.sidebar.title("🏠 Property Predictor")
+st.sidebar.title("🏡 Property Predictor")
 st.sidebar.markdown("---")
 
 st.sidebar.markdown("### 📊 Project Overview")
-
-st.sidebar.write("**Project:** Indian Urban House Price Prediction")
-st.sidebar.write("**Model:** Decision Tree Regressor")
+st.sidebar.write("**Project:** Indian Urban Real Estate Price Prediction")
+st.sidebar.write("**ML Model:** Saved Regression Model")
 st.sidebar.write("**Dataset:** 100,000 Properties")
-st.sidebar.write("**Backend:** FastAPI (Vercel)")
-st.sidebar.write("**Frontend:** Streamlit (Render)")
+st.sidebar.write("**Backend:** FastAPI")
+st.sidebar.write("**LLM:** Gemini 3.1")
+st.sidebar.write("**Frontend:** Streamlit")
 
 st.sidebar.markdown("---")
-
 st.sidebar.markdown("### 💡 How to Use")
-
 st.sidebar.write("1. Enter property details.")
-st.sidebar.write("2. Select property facilities.")
-st.sidebar.write("3. Click Predict House Price.")
-st.sidebar.write("4. View the estimated price.")
+st.sidebar.write("2. Click Predict Property Price.")
+st.sidebar.write("3. View the ML-predicted price.")
+st.sidebar.write("4. Generate Gemini AI insights.")
 
 st.sidebar.markdown("---")
+st.sidebar.info("API: " + API_URL)
 
-st.sidebar.success("Prediction API: Vercel Backend")
-
-
-# ---------------- PAGE HEADER ----------------
+# =====================================================
+# PAGE HEADER
+# =====================================================
 
 st.markdown("""
 <div class="hero">
-    <h1>🏡 Indian Urban House Price Prediction</h1>
+    <h1>🏡 Indian Urban Real Estate Price Prediction</h1>
     <p>Smart Machine Learning Based Real Estate Price Estimation</p>
-    <p>Estimate property prices using location, size, amenities and other features.</p>
+    <p>Predict property prices and understand property value using Gemini AI.</p>
 </div>
 """, unsafe_allow_html=True)
-
-
-# ---------------- QUICK INFORMATION ----------------
-
-st.markdown("### 📌 Property Information")
 
 info1, info2, info3 = st.columns(3)
 
@@ -176,16 +122,16 @@ with info1:
     st.info("🏙️ 10 Indian Cities")
 
 with info2:
-    st.info("🏠 Multiple Property Types")
+    st.info("🤖 Machine Learning Prediction")
 
 with info3:
-    st.info("🤖 ML-Based Prediction")
-
+    st.info("✨ Gemini 3.1 AI Insights")
 
 st.markdown("---")
 
-
-# ---------------- INPUT FORM ----------------
+# =====================================================
+# PROPERTY INPUT FORM
+# =====================================================
 
 st.markdown(
     '<p class="section-heading">📝 Enter Property Details</p>',
@@ -194,7 +140,9 @@ st.markdown(
 
 with st.form("house_prediction_form"):
 
-    # BASIC INFORMATION
+    # ---------------------------------------------
+    # BASIC PROPERTY INFORMATION
+    # ---------------------------------------------
 
     with st.expander("📍 Basic Property Information", expanded=True):
 
@@ -202,16 +150,15 @@ with st.form("house_prediction_form"):
 
         with c1:
             Property_ID = st.text_input(
-                "Property ID",
-                "PROP-000001"
+                "Property ID", "PROP-000001"
             )
 
             City = st.selectbox(
                 "City",
                 [
-                    "Kolkata", "Ahmedabad", "Bangalore", "Delhi",
-                    "Mumbai", "Pune", "Chennai", "Chandigarh",
-                    "Hyderabad", "Jaipur"
+                    "Kolkata", "Ahmedabad", "Bangalore",
+                    "Delhi", "Mumbai", "Pune", "Chennai",
+                    "Chandigarh", "Hyderabad", "Jaipur"
                 ]
             )
 
@@ -223,12 +170,14 @@ with st.form("house_prediction_form"):
 
             Property_Type = st.selectbox(
                 "Property Type",
-                ["Apartment", "Independent House", "Villa", "Builder Floor"]
+                [
+                    "Apartment", "Independent House",
+                    "Villa", "Builder Floor"
+                ]
             )
 
         with c3:
             BHK = st.number_input("BHK", 1, 6, 2)
-
             Bathrooms = st.number_input("Bathrooms", 1, 7, 2)
 
         c1, c2 = st.columns(2)
@@ -243,8 +192,9 @@ with st.form("house_prediction_form"):
                 "Distance to City Center (km)", 0.2, 40.0, 5.0
             )
 
-
-    # PROPERTY SIZE
+    # ---------------------------------------------
+    # PROPERTY SIZE AND STRUCTURE
+    # ---------------------------------------------
 
     with st.expander("📐 Property Size and Structure", expanded=True):
 
@@ -278,8 +228,9 @@ with st.form("house_prediction_form"):
                 ["Semi-Furnished", "Unfurnished", "Furnished"]
             )
 
-
-    # AMENITIES
+    # ---------------------------------------------
+    # AMENITIES AND FACILITIES
+    # ---------------------------------------------
 
     with st.expander("🛋️ Amenities and Facilities", expanded=True):
 
@@ -347,8 +298,9 @@ with st.form("house_prediction_form"):
                 format_func=lambda x: "Yes" if x == 1 else "No"
             )
 
-
-    # LOCATION
+    # ---------------------------------------------
+    # LOCATION AND CONNECTIVITY
+    # ---------------------------------------------
 
     with st.expander("📍 Location and Connectivity", expanded=True):
 
@@ -383,8 +335,9 @@ with st.form("house_prediction_form"):
                 format_func=lambda x: "Yes" if x == 1 else "No"
             )
 
-
-    # OTHER DETAILS
+    # ---------------------------------------------
+    # OTHER PROPERTY DETAILS
+    # ---------------------------------------------
 
     with st.expander("🏢 Other Property Details", expanded=True):
 
@@ -439,21 +392,21 @@ with st.form("house_prediction_form"):
             "Price Per SqFt (INR)", 524.97, 38708.0, 5000.0
         )
 
-
     st.markdown("---")
-
     st.markdown("### 🚀 Ready to Estimate Your Property Price?")
 
     submitted = st.form_submit_button(
-        "🔮 Predict House Price"
+        "🔮 Predict Property Price"
     )
 
-
-# ---------------- PREDICTION ----------------
+# =====================================================
+# ML PREDICTION + GEMINI AI INSIGHTS
+# =====================================================
 
 if submitted:
 
-    data = {
+    # Collect all property inputs
+    property_data = {
         "Property_ID": Property_ID,
         "City": City,
         "Locality_Type": Locality_Type,
@@ -498,43 +451,52 @@ if submitted:
         "Price_Per_SqFt_INR": Price_Per_SqFt_INR
     }
 
+    # ---------------------------------------------
+    # STEP 1: CALL FASTAPI ML PREDICTION
+    # ---------------------------------------------
+
     try:
+        with st.spinner("🏠 ML model is predicting the property price..."):
 
-        with st.spinner("🏠 Analyzing property details..."):
-
-            response = requests.post(
-                API_URL,
-                json=data,
+            prediction_response = requests.post(
+                API_URL + "/predict",
+                json=property_data,
                 timeout=60
             )
 
-        response.raise_for_status()
+        if prediction_response.status_code != 200:
+            st.error(
+                "Prediction API Error: " + prediction_response.text
+            )
+            st.stop()
 
-        result = response.json()
+        prediction_result = prediction_response.json()
+
+        predicted_price = prediction_result[
+            "predicted_price_in_lakhs"
+        ]
+
+        predicted_price_inr = prediction_result[
+            "predicted_price_in_INR"
+        ]
+
+        # -----------------------------------------
+        # DISPLAY ML PREDICTION
+        # -----------------------------------------
 
         st.markdown("---")
-
         st.markdown(
-            '<p class="section-heading">🎯 Your Prediction Results</p>',
+            '<p class="section-heading">🎯 ML Prediction Results</p>',
             unsafe_allow_html=True
         )
 
-        st.success("House price prediction completed successfully!")
+        st.success("Property price prediction completed!")
 
         st.markdown(
-            f"""
-            <div class="result-card">
-                <div class="result-label">
-                    ESTIMATED PROPERTY PRICE
-                </div>
-                <div class="result-price">
-                    ₹ {result['predicted_price_in_lakhs']:,.2f} Lakhs
-                </div>
-                <div class="result-label">
-                    Property ID: {result['Property_ID']}
-                </div>
-            </div>
-            """,
+            '<div class="result-card">'
+            '<div class="result-label">ESTIMATED PROPERTY PRICE</div>'
+            '<div class="result-price">₹ {:,.2f} Lakhs</div>'
+            '</div>'.format(predicted_price),
             unsafe_allow_html=True
         )
 
@@ -545,17 +507,20 @@ if submitted:
         with col1:
             st.metric(
                 "Estimated Price in Lakhs",
-                f"₹ {result['predicted_price_in_lakhs']:,.2f}"
+                "₹ {:,.2f}".format(predicted_price)
             )
 
         with col2:
             st.metric(
                 "Estimated Price in INR",
-                f"₹ {result['predicted_price_in_INR']:,.2f}"
+                "₹ {:,.2f}".format(predicted_price_inr)
             )
 
-        st.markdown("---")
+        # -----------------------------------------
+        # PROPERTY SUMMARY
+        # -----------------------------------------
 
+        st.markdown("---")
         st.markdown("### 🏡 Property Summary")
 
         s1, s2, s3, s4 = st.columns(4)
@@ -570,39 +535,116 @@ if submitted:
             st.metric("BHK", BHK)
 
         with s4:
-            st.metric("Area", f"{Super_Area_SqFt:,.0f} SqFt")
+            st.metric("Area", "{:,.0f} SqFt".format(Super_Area_SqFt))
+
+        # -----------------------------------------
+        # STEP 2: CALL GEMINI AI INSIGHTS ENDPOINT
+        # -----------------------------------------
+
+        st.markdown("---")
+        st.markdown(
+            '<p class="section-heading">✨ Gemini 3.1 AI-Powered Property Insights</p>',
+            unsafe_allow_html=True
+        )
+
+        st.caption(
+            "Gemini analyzes your property details and the ML-predicted price."
+        )
+
+        insight_payload = {
+            "property_details": property_data,
+            "predicted_price_in_lakhs": predicted_price
+        }
+
+        try:
+            with st.spinner(
+                "🤖 Gemini 3.1 is analyzing your property..."
+            ):
+
+                ai_response = requests.post(
+                    API_URL + "/ai-insights",
+                    json=insight_payload,
+                    timeout=120
+                )
+
+            if ai_response.status_code == 200:
+
+                ai_result = ai_response.json()
+
+                st.success("AI property analysis generated successfully!")
+
+                st.markdown(
+                    '<div class="ai-card">'
+                    '<b>🤖 AI Property Analysis</b>'
+                    '</div>',
+                    unsafe_allow_html=True
+                )
+
+                st.markdown(
+                    ai_result.get(
+                        "ai_insights",
+                        "AI insights were not returned."
+                    )
+                )
+
+                st.info(
+                    "This is AI-generated guidance based on the "
+                    "provided property details. It is not a professional "
+                    "property valuation or verified market analysis."
+                )
+
+            else:
+                st.error(
+                    "Gemini AI Insights Error: " + ai_response.text
+                )
+
+        except requests.exceptions.Timeout:
+            st.warning(
+                "Gemini request timed out. Your ML prediction is available, "
+                "but AI insights could not be generated. Please try again."
+            )
+
+        except requests.exceptions.ConnectionError:
+            st.warning(
+                "Could not connect to the AI Insights endpoint. "
+                "Please check your FastAPI backend."
+            )
+
+        except Exception as ai_error:
+            st.warning(
+                "AI Insights could not be displayed: " + str(ai_error)
+            )
+
+    # ---------------------------------------------
+    # PREDICTION API ERROR HANDLING
+    # ---------------------------------------------
 
     except requests.exceptions.ConnectionError:
         st.error(
-            "Unable to connect to Vercel FastAPI backend. "
-            "Please check your backend deployment."
+            "Unable to connect to FastAPI. "
+            "Please start your backend first."
         )
 
     except requests.exceptions.Timeout:
         st.error(
-            "The prediction request timed out. Please try again."
+            "Prediction request timed out. Please try again."
         )
 
-    except requests.exceptions.HTTPError as e:
-        st.error(f"Backend HTTP error: {e}")
-        st.code(response.text)
-
-    except (KeyError, ValueError) as e:
-        st.error(f"Invalid prediction response from backend: {e}")
-
     except Exception as e:
-        st.error(f"An error occurred: {e}")
+        st.error("An error occurred: " + str(e))
 
-
-# ---------------- FOOTER ----------------
+# =====================================================
+# FOOTER
+# =====================================================
 
 st.markdown("---")
 
 st.markdown("""
 <div class="footer">
-    🏠 Indian Urban House Price Prediction |
-    Machine Learning + FastAPI + Streamlit
+    🏡 Indian Urban Real Estate Price Prediction
     <br>
-    Built as a Machine Learning Deployment Project
+    Machine Learning + FastAPI + Gemini 3.1 + Streamlit
+    <br>
+    AI-generated property insights with ML-based price estimation
 </div>
 """, unsafe_allow_html=True)
