@@ -12,7 +12,14 @@ st.set_page_config(
     layout="wide"
 )
 
-API_URL  = "https://indian-urban-house-price-prediction-murex.vercel.app/predict"
+# =====================================================
+# FASTAPI CONFIGURATION - CORRECTED
+# =====================================================
+
+BASE_URL = "https://indian-urban-house-price-prediction-murex.vercel.app"
+
+API_URL = BASE_URL + "/predict"
+AI_URL = BASE_URL + "/ai-insights"
 
 # =====================================================
 # CUSTOM CSS
@@ -91,7 +98,7 @@ st.sidebar.write("**Project:** Indian Urban Real Estate Price Prediction")
 st.sidebar.write("**ML Model:** Saved Regression Model")
 st.sidebar.write("**Dataset:** 100,000 Properties")
 st.sidebar.write("**Backend:** FastAPI")
-st.sidebar.write("**LLM:** Gemini 3.1")
+st.sidebar.write("**LLM:** Gemini AI")
 st.sidebar.write("**Frontend:** Streamlit")
 
 st.sidebar.markdown("---")
@@ -102,7 +109,7 @@ st.sidebar.write("3. View the ML-predicted price.")
 st.sidebar.write("4. Generate Gemini AI insights.")
 
 st.sidebar.markdown("---")
-st.sidebar.info("API: " + API_URL)
+st.sidebar.info("Prediction API: " + API_URL)
 
 # =====================================================
 # PAGE HEADER
@@ -125,9 +132,36 @@ with info2:
     st.info("🤖 Machine Learning Prediction")
 
 with info3:
-    st.info("✨ Gemini 3.1 AI Insights")
+    st.info("✨ Gemini AI Insights")
 
 st.markdown("---")
+
+# =====================================================
+# API CONNECTION CHECK
+# =====================================================
+
+with st.sidebar.expander("🔌 Backend Status"):
+    try:
+        health = requests.get(BASE_URL + "/", timeout=30)
+
+        if health.status_code == 200:
+            health_data = health.json()
+            st.success("FastAPI Connected")
+
+            st.write(
+                "ML Model:",
+                "Available" if health_data.get("ml_model_loaded") else "Not Loaded"
+            )
+
+            st.write(
+                "Gemini:",
+                "Configured" if health_data.get("gemini_api_configured") else "Not Configured"
+            )
+        else:
+            st.error(f"Backend Status: {health.status_code}")
+
+    except requests.exceptions.RequestException as e:
+        st.error(f"Backend connection failed: {e}")
 
 # =====================================================
 # PROPERTY INPUT FORM
@@ -140,18 +174,14 @@ st.markdown(
 
 with st.form("house_prediction_form"):
 
-    # ---------------------------------------------
     # BASIC PROPERTY INFORMATION
-    # ---------------------------------------------
 
     with st.expander("📍 Basic Property Information", expanded=True):
 
         c1, c2, c3 = st.columns(3)
 
         with c1:
-            Property_ID = st.text_input(
-                "Property ID", "PROP-000001"
-            )
+            Property_ID = st.text_input("Property ID", "PROP-000001")
 
             City = st.selectbox(
                 "City",
@@ -170,10 +200,7 @@ with st.form("house_prediction_form"):
 
             Property_Type = st.selectbox(
                 "Property Type",
-                [
-                    "Apartment", "Independent House",
-                    "Villa", "Builder Floor"
-                ]
+                ["Apartment", "Independent House", "Villa", "Builder Floor"]
             )
 
         with c3:
@@ -192,9 +219,7 @@ with st.form("house_prediction_form"):
                 "Distance to City Center (km)", 0.2, 40.0, 5.0
             )
 
-    # ---------------------------------------------
     # PROPERTY SIZE AND STRUCTURE
-    # ---------------------------------------------
 
     with st.expander("📐 Property Size and Structure", expanded=True):
 
@@ -228,9 +253,7 @@ with st.form("house_prediction_form"):
                 ["Semi-Furnished", "Unfurnished", "Furnished"]
             )
 
-    # ---------------------------------------------
     # AMENITIES AND FACILITIES
-    # ---------------------------------------------
 
     with st.expander("🛋️ Amenities and Facilities", expanded=True):
 
@@ -298,9 +321,7 @@ with st.form("house_prediction_form"):
                 format_func=lambda x: "Yes" if x == 1 else "No"
             )
 
-    # ---------------------------------------------
     # LOCATION AND CONNECTIVITY
-    # ---------------------------------------------
 
     with st.expander("📍 Location and Connectivity", expanded=True):
 
@@ -335,9 +356,7 @@ with st.form("house_prediction_form"):
                 format_func=lambda x: "Yes" if x == 1 else "No"
             )
 
-    # ---------------------------------------------
     # OTHER PROPERTY DETAILS
-    # ---------------------------------------------
 
     with st.expander("🏢 Other Property Details", expanded=True):
 
@@ -396,7 +415,8 @@ with st.form("house_prediction_form"):
     st.markdown("### 🚀 Ready to Estimate Your Property Price?")
 
     submitted = st.form_submit_button(
-        "🔮 Predict Property Price"
+        "🔮 Predict Property Price",
+        use_container_width=True
     )
 
 # =====================================================
@@ -405,7 +425,6 @@ with st.form("house_prediction_form"):
 
 if submitted:
 
-    # Collect all property inputs
     property_data = {
         "Property_ID": Property_ID,
         "City": City,
@@ -452,21 +471,22 @@ if submitted:
     }
 
     # ---------------------------------------------
-    # STEP 1: CALL FASTAPI ML PREDICTION
+    # STEP 1: ML PREDICTION
     # ---------------------------------------------
 
     try:
         with st.spinner("🏠 ML model is predicting the property price..."):
 
             prediction_response = requests.post(
-                API_URL + "/predict",
+                API_URL,
                 json=property_data,
-                timeout=60
+                timeout=90
             )
 
         if prediction_response.status_code != 200:
             st.error(
-                "Prediction API Error: " + prediction_response.text
+                f"Prediction API Error ({prediction_response.status_code}): "
+                f"{prediction_response.text}"
             )
             st.stop()
 
@@ -538,17 +558,17 @@ if submitted:
             st.metric("Area", "{:,.0f} SqFt".format(Super_Area_SqFt))
 
         # -----------------------------------------
-        # STEP 2: CALL GEMINI AI INSIGHTS ENDPOINT
+        # STEP 2: GEMINI AI INSIGHTS
         # -----------------------------------------
 
         st.markdown("---")
         st.markdown(
-            '<p class="section-heading">✨ Gemini 3.1 AI-Powered Property Insights</p>',
+            '<p class="section-heading">✨ Gemini AI-Powered Property Insights</p>',
             unsafe_allow_html=True
         )
 
         st.caption(
-            "Gemini analyzes your property details and the ML-predicted price."
+            "Gemini analyzes your property details and ML-predicted price."
         )
 
         insight_payload = {
@@ -558,11 +578,11 @@ if submitted:
 
         try:
             with st.spinner(
-                "🤖 Gemini 3.1 is analyzing your property..."
+                "🤖 Gemini AI is analyzing your property..."
             ):
 
                 ai_response = requests.post(
-                    API_URL + "/ai-insights",
+                    AI_URL,
                     json=insight_payload,
                     timeout=120
                 )
@@ -594,8 +614,9 @@ if submitted:
                 )
 
             else:
-                st.error(
-                    "Gemini AI Insights Error: " + ai_response.text
+                st.warning(
+                    f"Gemini AI Insights Error ({ai_response.status_code}): "
+                    f"{ai_response.text}"
                 )
 
         except requests.exceptions.Timeout:
@@ -604,10 +625,9 @@ if submitted:
                 "but AI insights could not be generated. Please try again."
             )
 
-        except requests.exceptions.ConnectionError:
+        except requests.exceptions.RequestException as ai_error:
             st.warning(
-                "Could not connect to the AI Insights endpoint. "
-                "Please check your FastAPI backend."
+                "Could not connect to Gemini AI endpoint: " + str(ai_error)
             )
 
         except Exception as ai_error:
@@ -619,16 +639,19 @@ if submitted:
     # PREDICTION API ERROR HANDLING
     # ---------------------------------------------
 
-    except requests.exceptions.ConnectionError:
-        st.error(
-            "Unable to connect to FastAPI. "
-            "Please start your backend first."
-        )
-
     except requests.exceptions.Timeout:
         st.error(
             "Prediction request timed out. Please try again."
         )
+
+    except requests.exceptions.ConnectionError:
+        st.error(
+            "Unable to connect to FastAPI. "
+            "Please check your deployed backend."
+        )
+
+    except requests.exceptions.RequestException as e:
+        st.error("API Request Error: " + str(e))
 
     except Exception as e:
         st.error("An error occurred: " + str(e))
@@ -643,7 +666,7 @@ st.markdown("""
 <div class="footer">
     🏡 Indian Urban Real Estate Price Prediction
     <br>
-    Machine Learning + FastAPI + Gemini 3.1 + Streamlit
+    Machine Learning + FastAPI + Gemini AI + Streamlit
     <br>
     AI-generated property insights with ML-based price estimation
 </div>
