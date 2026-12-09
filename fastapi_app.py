@@ -1,17 +1,44 @@
 
-from fastapi import FastAPI
-from pydantic import BaseModel
-import pandas as pd
-import numpy as np
+import os
 import joblib
+import numpy as np
+import pandas as pd
 
-# Load saved pipeline
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+from dotenv import load_dotenv
+from google import genai
+
+# ==========================================
+# LOAD ENVIRONMENT VARIABLES
+# ==========================================
+
+load_dotenv()
+
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite-preview")
+
+client = (
+    genai.Client(api_key=GEMINI_API_KEY)
+    if GEMINI_API_KEY else None
+)
+
+# ==========================================
+# LOAD MACHINE LEARNING MODEL
+# ==========================================
+
 model = joblib.load("pickle.pkl")
 
-app = FastAPI(title="House Price Prediction API")
+app = FastAPI(
+    title="AI-Based House Price Prediction API",
+    description="House Price Prediction using ML and Gemini AI Insights",
+    version="2.0"
+)
 
+# ==========================================
+# PROPERTY INPUT SCHEMA
+# ==========================================
 
-# Input Schema
 class PropertyInput(BaseModel):
     Property_ID: str
     City: str
@@ -57,22 +84,118 @@ class PropertyInput(BaseModel):
     Price_Per_SqFt_INR: float
 
 
-# Prediction endpoint
+# ==========================================
+# HOUSE PRICE PREDICTION
+# ==========================================
+
 @app.post("/predict")
 def predict(data: PropertyInput):
 
-    # Convert input into DataFrame
-    df = pd.DataFrame([data.dict()])
-    property_id = data.Property_ID
-    df = df.drop("Property_ID", axis=1)
-    # Predict house price
-    pred = model.predict(df)[0]
+    try:
+        df = pd.DataFrame([data.dict()])
 
-    # Convert log prediction to original price
-    price = np.expm1(pred)
+        property_id = data.Property_ID
 
+        # Remove Property_ID before prediction
+        df = df.drop("Property_ID", axis=1)
+
+        # ML prediction
+        pred = model.predict(df)[0]
+
+        # Convert log prediction to original price
+        price = np.expm1(pred)
+
+        return {
+            "Property_ID": property_id,
+            "predicted_price_in_lakhs": round(float(price), 2),
+            "predicted_price_in_INR": round(float(price * 100000), 2)
+        }
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Prediction error: {str(e)}"
+        )
+
+
+# ==========================================
+# GEMINI AI INSIGHTS INPUT
+# ==========================================
+
+class AIInsightInput(BaseModel):
+    property_details: dict
+    predicted_price_in_lakhs: float
+
+
+# ==========================================
+# GEMINI AI PROPERTY ANALYSIS
+# ==========================================
+
+@app.post("/ai-insights")
+def generate_ai_insights(data: AIInsightInput):
+
+    if client is None:
+        raise HTTPException(
+            status_code=500,
+            detail="Gemini API key is missing. Configure GEMINI_API_KEY in .env."
+        )
+
+    prompt = f"""
+    You are an Indian real estate property analyst.
+
+    Analyze the following property details and ML-predicted price.
+
+    PROPERTY DETAILS:
+    {data.property_details}
+
+    ML PREDICTED PRICE:
+    ₹{data.predicted_price_in_lakhs} Lakhs
+
+    Provide the following analysis:
+
+    1. Price explanation.
+    2. Important property features affecting its value.
+    3. Property advantages.
+    4. Possible disadvantages.
+    5. Suggestions for buyers.
+    6. Overall property assessment.
+
+    Instructions:
+    - Use simple English.
+    - Do not change the ML-predicted price.
+    - Do not invent current market prices or statistics.
+    - Base your analysis only on the provided property details.
+    - Mention that this is AI-generated guidance,
+      not a professional property valuation.
+    """
+
+    try:
+        response = client.models.generate_content(
+            model=GEMINI_MODEL,
+            contents=prompt
+        )
+
+        return {
+            "predicted_price_in_lakhs": data.predicted_price_in_lakhs,
+            "ai_insights": response.text
+        }
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Gemini API error: {str(e)}"
+        )
+
+
+# ==========================================
+# HOME / HEALTH CHECK
+# ==========================================
+
+@app.get("/")
+def home():
     return {
-        "Property_ID": property_id,
-        "predicted_price_in_lakhs": round(float(price), 2),
-        "predicted_price_in_INR": round(float(price * 100000), 2)
+        "message": "House Price Prediction API is running",
+        "ml_prediction": "/predict",
+        "gemini_ai_insights": "/ai-insights",
+        "documentation": "/docs"
     }
