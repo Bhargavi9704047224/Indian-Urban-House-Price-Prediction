@@ -4,40 +4,65 @@ import joblib
 import numpy as np
 import pandas as pd
 
+from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from dotenv import load_dotenv
 from google import genai
 
-# ==========================================
+# =====================================================
 # LOAD ENVIRONMENT VARIABLES
-# ==========================================
+# =====================================================
 
-load_dotenv()
+BASE_DIR = Path(__file__).resolve().parent
 
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite-preview")
+# Load local .env when available.
+# On Vercel, environment variables come from project settings.
+load_dotenv(BASE_DIR / ".env")
 
-client = (
-    genai.Client(api_key=GEMINI_API_KEY)
-    if GEMINI_API_KEY else None
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
+GEMINI_MODEL = os.environ.get(
+    "GEMINI_MODEL",
+    "gemini-3.1-flash-lite-preview"
 )
 
-# ==========================================
-# LOAD MACHINE LEARNING MODEL
-# ==========================================
+client = None
 
-model = joblib.load("pickle.pkl")
+if GEMINI_API_KEY:
+    try:
+        client = genai.Client(api_key=GEMINI_API_KEY)
+        print("Gemini API configured successfully.")
+    except Exception as e:
+        print("Gemini initialization error:", str(e))
+else:
+    print("WARNING: GEMINI_API_KEY is not configured.")
+
+# =====================================================
+# LOAD MACHINE LEARNING MODEL
+# =====================================================
+
+MODEL_PATH = BASE_DIR / "pickle.pkl"
+
+try:
+    model = joblib.load(MODEL_PATH)
+    print("ML model loaded successfully.")
+except Exception as e:
+    model = None
+    print("ML model loading error:", str(e))
+
+# =====================================================
+# FASTAPI APPLICATION
+# =====================================================
 
 app = FastAPI(
     title="AI-Based House Price Prediction API",
     description="House Price Prediction using ML and Gemini AI Insights",
-    version="2.0"
+    version="2.1"
 )
 
-# ==========================================
+# =====================================================
 # PROPERTY INPUT SCHEMA
-# ==========================================
+# =====================================================
 
 class PropertyInput(BaseModel):
     Property_ID: str
@@ -84,20 +109,26 @@ class PropertyInput(BaseModel):
     Price_Per_SqFt_INR: float
 
 
-# ==========================================
+# =====================================================
 # HOUSE PRICE PREDICTION
-# ==========================================
+# =====================================================
 
 @app.post("/predict")
 def predict(data: PropertyInput):
 
     try:
-        df = pd.DataFrame([data.dict()])
+        if model is None:
+            raise HTTPException(
+                status_code=503,
+                detail="ML model is not available."
+            )
+
+        df = pd.DataFrame([data.model_dump()])
 
         property_id = data.Property_ID
 
         # Remove Property_ID before prediction
-        df = df.drop("Property_ID", axis=1)
+        df = df.drop(columns=["Property_ID"])
 
         # ML prediction
         pred = model.predict(df)[0]
@@ -108,8 +139,13 @@ def predict(data: PropertyInput):
         return {
             "Property_ID": property_id,
             "predicted_price_in_lakhs": round(float(price), 2),
-            "predicted_price_in_INR": round(float(price * 100000), 2)
+            "predicted_price_in_INR": round(
+                float(price * 100000), 2
+            )
         }
+
+    except HTTPException:
+        raise
 
     except Exception as e:
         raise HTTPException(
@@ -118,56 +154,59 @@ def predict(data: PropertyInput):
         )
 
 
-# ==========================================
+# =====================================================
 # GEMINI AI INSIGHTS INPUT
-# ==========================================
+# =====================================================
 
 class AIInsightInput(BaseModel):
     property_details: dict
     predicted_price_in_lakhs: float
 
 
-# ==========================================
+# =====================================================
 # GEMINI AI PROPERTY ANALYSIS
-# ==========================================
+# =====================================================
 
 @app.post("/ai-insights")
 def generate_ai_insights(data: AIInsightInput):
 
     if client is None:
         raise HTTPException(
-            status_code=500,
-            detail="Gemini API key is missing. Configure GEMINI_API_KEY in .env."
+            status_code=503,
+            detail=(
+                "Gemini API key is not configured. "
+                "Add GEMINI_API_KEY in Vercel Environment Variables."
+            )
         )
 
     prompt = f"""
-    You are an Indian real estate property analyst.
+You are an Indian real estate property analyst.
 
-    Analyze the following property details and ML-predicted price.
+Analyze the following property details and ML-predicted price.
 
-    PROPERTY DETAILS:
-    {data.property_details}
+PROPERTY DETAILS:
+{data.property_details}
 
-    ML PREDICTED PRICE:
-    ₹{data.predicted_price_in_lakhs} Lakhs
+ML PREDICTED PRICE:
+₹{data.predicted_price_in_lakhs} Lakhs
 
-    Provide the following analysis:
+Provide the following analysis:
 
-    1. Price explanation.
-    2. Important property features affecting its value.
-    3. Property advantages.
-    4. Possible disadvantages.
-    5. Suggestions for buyers.
-    6. Overall property assessment.
+1. Price explanation.
+2. Important property features affecting its value.
+3. Property advantages.
+4. Possible disadvantages.
+5. Suggestions for buyers.
+6. Overall property assessment.
 
-    Instructions:
-    - Use simple English.
-    - Do not change the ML-predicted price.
-    - Do not invent current market prices or statistics.
-    - Base your analysis only on the provided property details.
-    - Mention that this is AI-generated guidance,
-      not a professional property valuation.
-    """
+Instructions:
+- Use simple English.
+- Do not change the ML-predicted price.
+- Do not invent current market prices or statistics.
+- Base your analysis only on the provided property details.
+- Mention that this is AI-generated guidance,
+  not a professional property valuation.
+"""
 
     try:
         response = client.models.generate_content(
@@ -187,14 +226,18 @@ def generate_ai_insights(data: AIInsightInput):
         )
 
 
-# ==========================================
+# =====================================================
 # HOME / HEALTH CHECK
-# ==========================================
+# =====================================================
 
 @app.get("/")
 def home():
+
     return {
         "message": "House Price Prediction API is running",
+        "ml_model_loaded": model is not None,
+        "gemini_api_configured": client is not None,
+        "gemini_model": GEMINI_MODEL,
         "ml_prediction": "/predict",
         "gemini_ai_insights": "/ai-insights",
         "documentation": "/docs"
