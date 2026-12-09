@@ -12,7 +12,7 @@ st.set_page_config(
     layout="wide"
 )
 
-API_URL  = "https://indian-urban-house-price-prediction-murex.vercel.app/docs#/default/predict_predict_post"
+API_URL  = "https://indian-urban-house-price-prediction-murex.vercel.app/predict"
 
 # =====================================================
 # CUSTOM CSS
