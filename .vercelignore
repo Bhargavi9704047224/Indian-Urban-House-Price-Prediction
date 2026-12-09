@@ -1,0 +1,9 @@
+
+streamlit_app.py
+train.py
+indian_urban_house_price_practice_100k.csv
+README.md
+.git
+.ipynb_checkpoints
+__pycache__
+*.ipynb
