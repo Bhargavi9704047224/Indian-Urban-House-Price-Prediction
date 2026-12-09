@@ -4,3 +4,8 @@ venv/
 env/
 .ipynb_checkpoints/
 .vscode/
+
+# Environment variables
+.env
+.env.*
+!.env.example
