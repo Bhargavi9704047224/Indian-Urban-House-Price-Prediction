@@ -7,14 +7,9 @@ requires-python = ">=3.10"
 dependencies = [
     "numpy",
     "pandas",
-    "matplotlib",
-    "seaborn",
     "scikit-learn==1.6.1",
     "joblib",
     "fastapi",
-    "uvicorn",
-    "streamlit",
-    "requests",
     "google-genai",
     "python-dotenv"
 ]
